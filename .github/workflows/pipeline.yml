@@ -21,6 +21,7 @@ jobs:
       - name: Ejecutar pruebas del backend
         run: |
           docker run --rm \
+            --user "$(id -u):$(id -g)" \
             --network simple-crud-p1_crud_p1_net \
             -v "$PWD/simple-crud-api:/app" \
             -w /app \
