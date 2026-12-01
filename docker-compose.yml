@@ -1,0 +1,56 @@
+
+name: simple-crud-p1
+
+services:
+  db:
+    image: postgres:14
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: simple_crud
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - postgres_p1_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d simple_crud"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - crud_p1_net
+
+  backend:
+    build:
+      context: ./simple-crud-api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/simple_crud
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+    ports:
+      - "8082:8080"
+    networks:
+      - crud_p1_net
+
+  frontend:
+    build:
+      context: ./simple-crud-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "3002:80"
+    networks:
+      - crud_p1_net
+
+networks:
+  crud_p1_net:
+    driver: bridge
+
+volumes:
+  postgres_p1_data:

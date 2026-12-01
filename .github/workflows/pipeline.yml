@@ -1,0 +1,57 @@
+
+name: CI-CD Simple CRUD
+
+on:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: TEST
+    runs-on: [self-hosted, Linux, X64, crud1]
+    steps:
+      - name: Descargar codigo
+        uses: actions/checkout@v4
+
+      - name: Iniciar PostgreSQL
+        run: docker compose up -d --wait db
+
+      - name: Ejecutar pruebas del backend
+        run: |
+          docker run --rm \
+            --network simple-crud-p1_crud_p1_net \
+            -v "$PWD/simple-crud-api:/app" \
+            -w /app \
+            -e SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/simple_crud \
+            -e SPRING_DATASOURCE_USERNAME=postgres \
+            -e SPRING_DATASOURCE_PASSWORD=postgres \
+            gradle:6.9.4-jdk8 \
+            gradle test --no-daemon
+
+  build:
+    name: BUILD
+    needs: test
+    runs-on: [self-hosted, Linux, X64, crud1]
+    steps:
+      - name: Descargar codigo
+        uses: actions/checkout@v4
+
+      - name: Construir imagenes Docker
+        run: docker compose build
+
+  deploy:
+    name: DEPLOY
+    needs: build
+    runs-on: [self-hosted, Linux, X64, crud1]
+    steps:
+      - name: Descargar codigo
+        uses: actions/checkout@v4
+
+      - name: Desplegar contenedores
+        run: docker compose up -d --no-build
+
+      - name: Verificar servicios
+        run: docker compose ps
+
